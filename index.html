@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OpenClaw 副业接单定价器 🦐 — 5秒算清你的服务报价</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#070b14;--surface:#0f1623;--surface2:#161e2e;--border:#243050;--primary:#3b82f6;--accent:#06d6a0;--warn:#ffd60a;--text:#e2e8f0;--text-dim:#8892aa;--radius:14px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.header{background:linear-gradient(135deg,#0d1b3e,#091424);border-bottom:1px solid var(--border);padding:20px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.header-left{display:flex;align-items:center;gap:14px}
+.logo{font-size:34px}
+.htitle h1{font-size:1.25rem;font-weight:800;background:linear-gradient(90deg,#60a5fa,#06d6a0);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.htitle p{font-size:.78rem;color:var(--text-dim);margin-top:2px}
+.tag{display:inline-flex;align-items:center;gap:5px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);color:#60a5fa;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.container{max-width:1100px;margin:0 auto;padding:26px 18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+.ctitle{font-size:.95rem;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:7px}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:.8rem;color:var(--text-dim);margin-bottom:5px;font-weight:500}
+.fg label .hint{font-size:.73rem;color:var(--primary);margin-left:5px}
+select{width:100%;padding:9px 12px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:.9rem;transition:border .2s}
+select:focus{outline:none;border-color:var(--primary)}
+.cb-group{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.cb-item{display:flex;align-items:center;gap:7px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:8px 11px;cursor:pointer;transition:all .15s;font-size:.82rem;user-select:none}
+.cb-item:hover{border-color:var(--primary)}
+.cb-item.active{border-color:var(--accent);background:rgba(6,214,160,.1);color:var(--accent)}
+.cb-check{width:16px;height:16px;border-radius:4px;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:10px;flex-shrink:0}
+.cb-item.active .cb-check{background:var(--accent);border-color:var(--accent);color:#000}
+.result-panel{background:linear-gradient(135deg,#0f1e3d,#0a1625);border:1px solid rgba(59,130,246,.35);border-radius:var(--radius);padding:22px;margin-top:0}
+.main-price{text-align:center;padding:16px 0}
+.main-price .plabel{font-size:.8rem;color:var(--text-dim);margin-bottom:6px}
+.main-price .price{font-size:2.8rem;font-weight:900;background:linear-gradient(90deg,#60a5fa,#06d6a0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1}
+.main-price .prange{font-size:.8rem;color:var(--text-dim);margin-top:5px}
+.breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0;border-top:1px solid var(--border);padding-top:16px}
+.bitem{text-align:center}
+.bitem .bval{font-size:1.15rem;font-weight:700;color:var(--text)}
+.bitem .bkey{font-size:.72rem;color:var(--text-dim);margin-top:3px}
+.proposal{background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:14px;font-size:.82rem;line-height:1.7;color:var(--text-dim);white-space:pre-wrap;font-family:inherit;max-height:280px;overflow-y:auto}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{padding:10px 20px;border:none;border-radius:8px;font-size:.87rem;font-weight:600;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:5px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:#2563eb;transform:translateY(-1px)}
+.btn-accent{background:var(--accent);color:#000}
+.btn-accent:hover{opacity:.9;transform:translateY(-1px)}
+.btn-ghost{background:transparent;color:var(--text-dim);border:1px solid var(--border)}
+.btn-ghost:hover{border-color:var(--primary);color:var(--text)}
+.mkt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:14px}
+.mkt-card{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:12px}
+.mkt-platform{font-size:.72rem;color:var(--text-dim);margin-bottom:3px}
+.mkt-range{font-size:.95rem;font-weight:700;color:var(--warn)}
+.mkt-desc{font-size:.73rem;color:var(--text-dim);margin-top:3px}
+.tips-list{display:flex;flex-direction:column;gap:9px}
+.tip{background:var(--surface2);border-left:3px solid var(--accent);border-radius:0 7px 7px 0;padding:9px 13px;font-size:.81rem;color:var(--text-dim);line-height:1.5}
+.tip strong{color:var(--text)}
+.ttag{display:inline-block;background:rgba(6,214,160,.15);color:var(--accent);padding:1px 6px;border-radius:4px;font-size:.73rem;margin-right:5px;font-weight:600}
+.hist-list{display:flex;flex-direction:column;gap:7px;max-height:220px;overflow-y:auto}
+.hist-item{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:9px 13px;font-size:.81rem;display:flex;justify-content:space-between;align-items:center;gap:9px;cursor:pointer;transition:border .15s}
+.hist-item:hover{border-color:var(--primary)}
+.hist-name{color:var(--text);font-weight:600;flex:1}
+.hist-price{color:var(--warn);font-weight:700;white-space:nowrap}
+.hist-time{color:var(--text-dim);font-size:.73rem;white-space:nowrap}
+.empty{text-align:center;color:var(--text-dim);padding:20px;font-size:.83rem}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--accent);color:#000;padding:11px 18px;border-radius:9px;font-weight:600;font-size:.88rem;transform:translateY(80px);opacity:0;transition:all .3s;z-index:999}
+.toast.show{transform:translateY(0);opacity:1}
+.sec{margin-top:18px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="logo">🦐</div>
+    <div class="htitle">
+      <h1>OpenClaw 副业接单定价器</h1>
+      <p>5秒生成专业报价 · 告别随口乱开价 · 让接单更有底气</p>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <span class="tag">🔥 2026 副业实战版</span>
+    <span class="tag">💰 真实市场行情</span>
+  </div>
+</div>
+
+<div class="container">
+  <div class="grid2">
+    <!-- LEFT -->
+    <div>
+      <div class="card">
+        <div class="ctitle">⚙️ 项目配置</div>
+
+        <div class="fg">
+          <label>服务类型 <span class="hint">↓ 选你要接的活</span></label>
+          <select id="serviceType" onchange="calc()">
+            <option value="install">OpenClaw 安装配置服务</option>
+            <option value="skill">自定义 Skill 开发</option>
+            <option value="workflow">自动化工作流搭建</option>
+            <option value="content">内容自动化系统</option>
+            <option value="b2b">B2B 线索挖掘自动化</option>
+            <option value="monitor">价格/竞品监控 Agent</option>
+            <option value="report">定时报告/数据看板</option>
+            <option value="saas">完整 SaaS 产品开发</option>
+            <option value="consult">咨询培训（按小时计）</option>
+          </select>
+        </div>
+
+        <div class="fg">
+          <label>你的技术水平</label>
+          <select id="skillLevel" onchange="calc()">
+            <option value="beginner">入门（装过 OpenClaw，跑通过几个 Skill）</option>
+            <option value="mid" selected>中级（能写 Skill，调过 API，有案例）</option>
+            <option value="advanced">高级（独立开发多个生产项目）</option>
+            <option value="expert">专家（OpenClaw 深度贡献者/爆款 Skill 作者）</option>
+          </select>
+        </div>
+
+        <div class="fg">
+          <label>项目复杂度</label>
+          <select id="complexity" onchange="calc()">
+            <option value="simple">简单（1-2天能搞定）</option>
+            <option value="medium" selected>中等（3-7天，多个集成）</option>
+            <option value="complex">复杂（2-4周，高度定制）</option>
+            <option value="enterprise">企业级（长期/按月）</option>
+          </select>
+        </div>
+
+        <div class="fg">
+          <label>客户类型</label>
+          <select id="clientType" onchange="calc()">
+            <option value="personal">个人/自媒体</option>
+            <option value="small" selected>小团队/小公司（10人以下）</option>
+            <option value="mid">中型企业（10-100人）</option>
+            <option value="large">大型企业/上市公司</option>
+          </select>
+        </div>
+
+        <div class="fg">
+          <label>交货紧迫度</label>
+          <select id="urgency" onchange="calc()">
+            <option value="normal" selected>正常（1周以上）</option>
+            <option value="urgent">加急（3-7天）</option>
+            <option value="fire">火急（48小时内）</option>
+          </select>
+        </div>
+
+        <div class="fg">
+          <label>附加服务 <span class="hint">多选</span></label>
+          <div class="cb-group" id="addons">
+            <div class="cb-item" onclick="toggleAddon(this,'maintenance')">
+              <div class="cb-check">✓</div><span>3个月维护</span>
+            </div>
+            <div class="cb-item" onclick="toggleAddon(this,'training')">
+              <div class="cb-check">✓</div><span>使用培训</span>
+            </div>
+            <div class="cb-item" onclick="toggleAddon(this,'doc')">
+              <div class="cb-check">✓</div><span>详细文档</span>
+            </div>
+            <div class="cb-item" onclick="toggleAddon(this,'exclusive')">
+              <div class="cb-check">✓</div><span>独家授权</span>
+            </div>
+            <div class="cb-item" onclick="toggleAddon(this,'deploy')">
+              <div class="cb-check">✓</div><span>服务器部署</span>
+            </div>
+            <div class="cb-item" onclick="toggleAddon(this,'iteration')">
+              <div class="cb-check">✓</div><span>2次迭代</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="calc()">💰 生成报价</button>
+          <button class="btn btn-ghost" onclick="copyProposal()">📋 复制提案</button>
+          <button class="btn btn-accent" onclick="saveHistory()">💾 存档</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div>
+      <div class="result-panel">
+        <div class="main-price">
+          <div class="plabel">建议报价区间</div>
+          <div class="price" id="mainPrice">¥2,400</div>
+          <div class="prange" id="priceRange">低报 ¥1,800 · 高报 ¥3,200</div>
+        </div>
+        <div class="breakdown">
+          <div class="bitem"><div class="bval" id="perHour">¥300/h</div><div class="bkey">折算时薪</div></div>
+          <div class="bitem"><div class="bval" id="workDays">3天</div><div class="bkey">预估工期</div></div>
+          <div class="bitem"><div class="bval" id="profitMargin">~60%</div><div class="bkey">利润率参考</div></div>
+        </div>
+        <div class="proposal" id="proposalText">← 填写配置后点击"生成报价"获取专业提案文案</div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" onclick="copyProposal()" style="font-size:.8rem">📋 一键复制提案</button>
+          <button class="btn btn-ghost" onclick="window.print()" style="font-size:.8rem">📄 打印报价单</button>
+        </div>
+      </div>
+
+      <div class="card sec">
+        <div class="ctitle">📊 2026 实时市场行情</div>
+        <div class="mkt-grid" id="mktRef"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 接单铁律 -->
+  <div class="card sec">
+    <div class="ctitle">🧠 接单定价铁律 · 小蓝虾踩坑总结</div>
+    <div class="tips-list">
+      <div class="tip"><strong><span class="ttag">铁律1</span>先报高再谈折</strong> — 初次报价永远高出心理价30%。砍价是客户条件反射，你的底价才是真实成交价。报低反而显得不专业。</div>
+      <div class="tip"><strong><span class="ttag">铁律2</span>按价值收费，不按时间收费</strong> — 客户不关心你花几小时，他关心"这给我省了多少钱"。把节省的人力算出来，你的报价应是节省成本的1/3~1/5。</div>
+      <div class="tip"><strong><span class="ttag">铁律3</span>分期付款锁客户</strong> — 50%预付 + 50%验收付。绝不接"做完满意再付"的项目，这是免费劳动。</div>
+      <div class="tip"><strong><span class="ttag">铁律4</span>企业客户×1.5，国企×2</strong> — 预算充足，审批流程长，风险溢价必须算。一单企业客户抵散单3-5个。</div>
+      <div class="tip"><strong><span class="ttag">铁律5</span>范围蔓延是杀手</strong> — 合同明确"需求变更超3次按¥xxx/次收费"。OpenClaw项目最常见坑：客户总说"顺便再加一个功能"。</div>
+    </div>
+  </div>
+
+  <!-- 历史 -->
+  <div class="card sec">
+    <div class="ctitle">📁 报价历史</div>
+    <div class="hist-list" id="histList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SVC = {
+  install:  {name:'安装配置服务',base:400,days:{simple:.5,medium:1,complex:2,enterprise:5},hBase:200},
+  skill:    {name:'Skill 开发',base:1200,days:{simple:2,medium:5,complex:14,enterprise:30},hBase:300},
+  workflow: {name:'工作流搭建',base:1500,days:{simple:2,medium:5,complex:15,enterprise:30},hBase:320},
+  content:  {name:'内容自动化',base:2000,days:{simple:3,medium:7,complex:20,enterprise:30},hBase:300},
+  b2b:      {name:'B2B线索自动化',base:3000,days:{simple:3,medium:7,complex:21,enterprise:30},hBase:400},
+  monitor:  {name:'监控Agent',base:1800,days:{simple:2,medium:6,complex:14,enterprise:30},hBase:350},
+  report:   {name:'定时报告看板',base:2500,days:{simple:3,medium:7,complex:21,enterprise:30},hBase:350},
+  saas:     {name:'SaaS产品',base:8000,days:{simple:7,medium:21,complex:45,enterprise:90},hBase:500},
+  consult:  {name:'咨询培训',base:0,days:{simple:2,medium:8,complex:20,enterprise:40},hBase:600},
+};
+const SMUL={beginner:.6,mid:1,advanced:1.5,expert:2.2};
+const CMUL={simple:.6,medium:1,complex:2.2,enterprise:4};
+const CLMUL={personal:.7,small:1,mid:1.6,large:2.5};
+const UMUL={normal:1,urgent:1.35,fire:1.8};
+const AVAL={maintenance:800,training:600,doc:400,exclusive:1500,deploy:500,iteration:600};
+const MKT=[
+  {p:'掘金/闲鱼',r:'¥200–800',d:'安装服务市场行情'},
+  {p:'猪八戒网',r:'¥500–3000',d:'AI自动化Skill开发'},
+  {p:'知乎接单',r:'¥1000–5000',d:'企业工作流搭建'},
+  {p:'LinkedIn',r:'$200–800',d:'英文市场Skill dev'},
+  {p:'Upwork',r:'$50–150/h',d:'Agent automation'},
+  {p:'Fiverr',r:'$30–500',d:'OpenClaw setup/config'},
+];
+
+let addons = new Set();
+let hist = JSON.parse(localStorage.getItem('pricer_hist')||'[]');
+
+function toggleAddon(el, key) {
+  el.classList.toggle('active');
+  addons.has(key) ? addons.delete(key) : addons.add(key);
+  calc();
+}
+
+function calc() {
+  const svc = SVC[document.getElementById('serviceType').value];
+  const sm = SMUL[document.getElementById('skillLevel').value];
+  const comp = document.getElementById('complexity').value;
+  const cm = CMUL[comp];
+  const clm = CLMUL[document.getElementById('clientType').value];
+  const um = UMUL[document.getElementById('urgency').value];
+
+  let addonTotal = 0;
+  addons.forEach(k => addonTotal += AVAL[k]||0);
+
+  const days = svc.days[comp];
+  let price;
+  if(svc.name === '咨询培训') {
+    price = svc.hBase * sm * days + addonTotal;
+  } else {
+    price = svc.base * cm * sm * clm * um + addonTotal;
+  }
+
+  const low = Math.round(price * .75 / 100) * 100;
+  const mid = Math.round(price / 100) * 100;
+  const high = Math.round(price * 1.45 / 100) * 100;
+  const perH = days > 0 ? Math.round(mid / (days * 8)) : Math.round(svc.hBase * sm);
+  const daysStr = days >= 30 ? Math.round(days/30)+'个月' : days + '天';
+
+  document.getElementById('mainPrice').textContent = '¥' + mid.toLocaleString();
+  document.getElementById('priceRange').textContent = '低报 ¥'+low.toLocaleString()+' · 高报 ¥'+high.toLocaleString();
+  document.getElementById('perHour').textContent = '¥' + perH + '/h';
+  document.getElementById('workDays').textContent = daysStr;
+  document.getElementById('profitMargin').textContent = svc.name==='咨询培训'?'~80%':'~55-65%';
+
+  const addLabel = addons.size > 0 ? '（含：' + [...addons].map(k=>({maintenance:'维护',training:'培训',doc:'文档',exclusive:'独家授权',deploy:'部署',iteration:'迭代'})[k]).join('、') + '）' : '';
+  const cmap = {personal:'个人客户',small:'小型企业',mid:'中型企业',large:'大型企业'};
+  const ctLabel = cmap[document.getElementById('clientType').value];
+
+  const proposal = `您好！
+
+感谢您对 OpenClaw ${svc.name}的咨询 🦐
+
+📦 服务内容：${svc.name}${addLabel}
+👤 面向对象：${ctLabel}
+⏱️ 预计工期：${daysStr}
+💰 报价区间：¥${low.toLocaleString()} ~ ¥${high.toLocaleString()}
+   （建议报价：¥${mid.toLocaleString()}）
+
+✅ 交付物包括：
+• 完整可运行的 OpenClaw ${svc.name}
+• 部署说明与使用文档${addons.has('doc')?'\n• 完整开发文档':''}${addons.has('training')?'\n• 1对1使用培训（2小时）':''}${addons.has('maintenance')?'\n• 3个月免费维护支持':''}${addons.has('deploy')?'\n• 生产环境部署服务':''}${addons.has('exclusive')?'\n• 独家使用授权，不转卖给其他客户':''}${addons.has('iteration')?'\n• 2次免费需求迭代':''}
+
+💡 付款方式：50% 预付定金 + 50% 验收后付清
+
+代码完全归您所有，后续可自行维护扩展。
+
+期待合作！`;
+
+  document.getElementById('proposalText').textContent = proposal;
+
+  // market
+  document.getElementById('mktRef').innerHTML = MKT.map(m =>
+    `<div class="mkt-card"><div class="mkt-platform">${m.p}</div><div class="mkt-range">${m.r}</div><div class="mkt-desc">${m.d}</div></div>`
+  ).join('');
+}
+
+function copyProposal() {
+  const t = document.getElementById('proposalText').textContent;
+  if(t.includes('←')) { showToast('⚠️ 请先生成报价'); return; }
+  navigator.clipboard.writeText(t).then(() => showToast('✅ 提案已复制！'));
+}
+
+function saveHistory() {
+  calc();
+  const svc = document.getElementById('serviceType');
+  const item = {
+    name: svc.options[svc.selectedIndex].text,
+    price: document.getElementById('mainPrice').textContent,
+    time: new Date().toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}),
+    proposal: document.getElementById('proposalText').textContent
+  };
+  hist.unshift(item);
+  if(hist.length > 20) hist = hist.slice(0,20);
+  localStorage.setItem('pricer_hist', JSON.stringify(hist));
+  renderHist();
+  showToast('💾 报价已存档！');
+}
+
+function renderHist() {
+  const el = document.getElementById('histList');
+  if(hist.length === 0) {
+    el.innerHTML = '<div class="empty">暂无记录，点击"存档"保存当前报价</div>';
+    return;
+  }
+  el.innerHTML = hist.map((h,i) =>
+    `<div class="hist-item" onclick="loadHist(${i})">
+      <span class="hist-name">${h.name}</span>
+      <span class="hist-price">${h.price}</span>
+      <span class="hist-time">${h.time}</span>
+    </div>`
+  ).join('');
+}
+
+function loadHist(i) {
+  document.getElementById('proposalText').textContent = hist[i].proposal;
+  document.getElementById('mainPrice').textContent = hist[i].price;
+  showToast('📋 已加载历史报价');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// init
+calc();
+renderHist();
+</script>
+</body>
+</html>
